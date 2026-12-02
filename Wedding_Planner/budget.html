@@ -1,0 +1,752 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Budget - Wedding Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>Wedding Planner</h2>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="clients.html">Clients</a>
+    <a href="budget.html" class="active">Budget</a>
+    <a href="vendor.html">Vendors &amp; Catering</a>
+    <a href="rsvp.html">RSVP</a>
+  </div>
+
+  <div class="main">
+
+    <!-- Header: title + client dropdown + buttons -->
+    <div class="page-header">
+      <h1>Budget</h1>
+      <div class="header-actions">
+        <select id="clientSelect"></select>
+        <button type="button" class="btn" id="setBudgetBtn">Set Budget</button>
+        <button type="button" class="btn" id="addPaymentBtn">+ Payment</button>
+      </div>
+    </div>
+
+    <!-- 4 summary cards -->
+    <div class="cards">
+      <div class="card"><p>Total Budget</p><h3 id="totalBudget">RM 0</h3></div>
+      <div class="card"><p>Total Paid</p><h3 id="totalPaid">RM 0</h3></div>
+      <div class="card"><p>Balance</p><h3 id="balance">RM 0</h3></div>
+      <div class="card"><p>% Used</p><h3 id="percentUsed">0%</h3></div>
+    </div>
+
+    <!-- Overall progress bar -->
+    <div class="box" style="margin-bottom:24px">
+      <h2>Overall Progress</h2>
+      <div class="progress big"><div class="bar" id="overallBar"></div></div>
+    </div>
+
+    <!-- Budget by category -->
+    <div class="box" style="margin-bottom:24px">
+      <div class="box-header">
+        <h2>Budget by Category</h2>
+        <button type="button" class="btn" id="addCategoryBtn">+ Add Category</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Planned</th>
+            <th>Spent</th>
+            <th>Balance</th>
+            <th>Progress</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="categoryBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Payment history -->
+    <div class="box">
+      <h2>Payment History</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Note</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="paymentBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- POPUP 1: Set budget -->
+  <div class="modal" id="budgetModal">
+    <div class="modal-content">
+      <h2>Set Wedding Budget</h2>
+      <form id="budgetForm">
+        <label>Total budget (RM)</label>
+        <input type="number" id="budgetInput" min="0" required>
+        <div class="modal-buttons">
+          <button type="button" class="btn-cancel" data-close="budgetModal">Cancel</button>
+          <button type="submit" class="btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP 2: Record payment -->
+  <div class="modal" id="paymentModal">
+    <div class="modal-content">
+      <h2>Record Payment</h2>
+      <form id="paymentForm">
+        <label>Amount (RM)</label>
+        <input type="number" id="payAmount" min="1" required>
+
+        <label>Date</label>
+        <input type="date" id="payDate" required>
+
+        <label>Method</label>
+        <select id="payMethod">
+          <option>Cash</option>
+          <option>Transfer</option>
+          <option>Card</option>
+        </select>
+
+        <label>Note</label>
+        <input type="text" id="payNote" placeholder="e.g. Deposit, 2nd payment">
+
+        <div class="modal-buttons">
+          <button type="button" class="btn-cancel" data-close="paymentModal">Cancel</button>
+          <button type="submit" class="btn">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP 3: Add category -->
+  <div class="modal" id="categoryModal">
+    <div class="modal-content">
+      <h2>Add Budget Category</h2>
+      <form id="categoryForm">
+        <label>Category name</label>
+        <input type="text" id="catName" placeholder="e.g. Catering" required>
+
+        <label>Planned amount (RM)</label>
+        <input type="number" id="catPlanned" min="0" required>
+
+        <label>Spent so far (RM)</label>
+        <input type="number" id="catSpent" min="0" value="0" required>
+
+        <div class="modal-buttons">
+          <button type="button" class="btn-cancel" data-close="categoryModal">Cancel</button>
+          <button type="submit" class="btn">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <script>
+
+    // =====================================
+    // 1. LOAD CLIENTS
+    // =====================================
+
+    const $ = id => document.getElementById(id);
+
+    let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+
+    // =====================================
+    // 2. SAMPLE BUDGET DATA
+    // =====================================
+
+    const sampleData = {
+
+      "Aisyah & Hafiz": {
+        budget: 30000,
+
+        payments: [
+          { date: "2026-11-03", amount: 5000, method: "Transfer", note: "Deposit" },
+          { date: "2026-11-20", amount: 10000, method: "Cash", note: "2nd payment" }
+        ],
+
+        categories: [
+          { name: "Venue", planned: 6000, spent: 6000 },
+          { name: "Catering", planned: 10500, spent: 5000 },
+          { name: "Decoration", planned: 3000, spent: 3500 },
+          { name: "Photography", planned: 2700, spent: 0 },
+          { name: "Contingency", planned: 3000, spent: 0 }
+        ]
+      },
+
+    };
+
+
+    // =====================================
+    // 3. LOAD SAVED BUDGET DATA
+    // =====================================
+
+    let data = JSON.parse(localStorage.getItem("budgetData"));
+
+    if (data === null) {
+
+      data = sampleData;
+
+      localStorage.setItem("budgetData", JSON.stringify(data));
+
+    }
+
+
+    // SAVE BUDGET DATA
+
+    function saveData() {
+
+      localStorage.setItem("budgetData", JSON.stringify(data));
+
+    }
+
+
+    // =====================================
+    // 4. SYNCHRONISE REGISTERED COUPLES
+    // =====================================
+
+    function syncClients() {
+
+      clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+      clients.forEach(client => {
+
+        // Add newly registered couples automatically
+
+        if (!data[client.couple]) {
+
+          data[client.couple] = {
+
+            budget: Number(client.budget) || 0,
+
+            payments: [],
+
+            categories: []
+
+          };
+
+        }
+
+      });
+
+      saveData();
+
+      updateDropdown();
+
+    }
+
+
+    // =====================================
+    // 5. CLIENT DROPDOWN
+    // =====================================
+
+    let current = null;
+
+    const select = $("clientSelect");
+
+    function updateDropdown() {
+
+      const previous = current;
+
+      select.innerHTML = "";
+
+      // Keep the original sample couples
+      // and add all registered couples
+
+      const clientNames = [
+        ...new Set([
+          ...Object.keys(sampleData),
+          ...clients.map(client => client.couple)
+        ])
+      ];
+
+      clientNames.forEach(name => {
+
+        const opt = document.createElement("option");
+
+        opt.value = name;
+
+        opt.textContent = name;
+
+        select.appendChild(opt);
+
+      });
+
+      // Keep the previous selection if available
+
+      if (clientNames.includes(previous)) {
+
+        current = previous;
+
+      } else {
+
+        current = clientNames[0] || null;
+
+      }
+
+      select.value = current || "";
+
+      render();
+
+    }
+
+
+    select.addEventListener("change", () => {
+
+      current = select.value;
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 6. HELPERS
+    // =====================================
+
+    const fmt = n => "RM " + Number(n).toLocaleString("en-MY");
+
+    function barClass(pct) {
+
+      if (pct > 100) return "red";
+
+      if (pct >= 80) return "orange";
+
+      return "green";
+
+    }
+
+
+    function td(text, cls) {
+
+      const cell = document.createElement("td");
+
+      cell.textContent = text;
+
+      if (cls) cell.className = cls;
+
+      return cell;
+
+    }
+
+
+    function openM(id) {
+
+      $(id).classList.add("show");
+
+    }
+
+
+    function closeM(id) {
+
+      $(id).classList.remove("show");
+
+    }
+
+
+    // =====================================
+    // 7. DRAW THE WHOLE PAGE
+    // =====================================
+
+    function render() {
+
+      if (!current || !data[current]) {
+
+        $("totalBudget").textContent = "RM 0";
+        $("totalPaid").textContent = "RM 0";
+        $("balance").textContent = "RM 0";
+        $("percentUsed").textContent = "0%";
+
+        $("overallBar").style.width = "0%";
+        $("overallBar").textContent = "0%";
+
+        $("categoryBody").innerHTML =
+          '<tr><td colspan="6" class="empty">No couple available.</td></tr>';
+
+        $("paymentBody").innerHTML =
+          '<tr><td colspan="5" class="empty">No payments recorded.</td></tr>';
+
+        return;
+
+      }
+
+      const c = data[current];
+
+      const paid = c.payments.reduce(
+        (sum, p) => sum + Number(p.amount), 0
+      );
+
+      const balance = c.budget - paid;
+
+      const pct = c.budget > 0
+        ? Math.round(paid / c.budget * 100)
+        : 0;
+
+
+      // SUMMARY CARDS
+
+      $("totalBudget").textContent = fmt(c.budget);
+
+      $("totalPaid").textContent = fmt(paid);
+
+      $("balance").textContent = fmt(balance);
+
+      $("balance").style.color = balance < 0 ? "#c0392b" : "";
+
+      $("percentUsed").textContent = pct + "%";
+
+
+      // OVERALL PROGRESS BAR
+
+      const bar = $("overallBar");
+
+      bar.style.width = Math.min(pct, 100) + "%";
+
+      bar.className = "bar " + barClass(pct);
+
+      bar.textContent = pct + "%";
+
+
+      // BUDGET CATEGORY TABLE
+
+      const catBody = $("categoryBody");
+
+      catBody.innerHTML = "";
+
+      if (c.categories.length === 0) {
+
+        const tr = document.createElement("tr");
+
+        const cell = td("No categories yet. Click + Add Category.", "empty");
+
+        cell.colSpan = 6;
+
+        tr.append(cell);
+
+        catBody.append(tr);
+
+      }
+
+
+      c.categories.forEach((cat, i) => {
+
+        const left = cat.planned - cat.spent;
+
+        const p = cat.planned > 0
+          ? Math.round(cat.spent / cat.planned * 100)
+          : 0;
+
+        const tr = document.createElement("tr");
+
+        tr.append(
+          td(cat.name),
+          td(fmt(cat.planned)),
+          td(fmt(cat.spent)),
+          td(fmt(left), left < 0 ? "neg" : "")
+        );
+
+
+        const progressCell = document.createElement("td");
+
+        progressCell.innerHTML =
+          '<div class="progress"><div class="bar"></div></div>';
+
+        const b = progressCell.querySelector(".bar");
+
+        b.style.width = Math.min(p, 100) + "%";
+
+        b.classList.add(barClass(p));
+
+        tr.append(progressCell);
+
+
+        const actionCell = document.createElement("td");
+
+        actionCell.innerHTML =
+          '<button type="button" class="link-btn" data-act="spent" data-i="' + i + '">Update</button> ' +
+          '<button type="button" class="link-btn del" data-act="del" data-i="' + i + '">Delete</button>';
+
+        tr.append(actionCell);
+
+        catBody.append(tr);
+
+      });
+
+
+      // PAYMENT HISTORY TABLE
+
+      const payBody = $("paymentBody");
+
+      payBody.innerHTML = "";
+
+      if (c.payments.length === 0) {
+
+        const tr = document.createElement("tr");
+
+        const cell = td("No payments recorded yet.", "empty");
+
+        cell.colSpan = 5;
+
+        tr.append(cell);
+
+        payBody.append(tr);
+
+      }
+
+
+      c.payments.forEach((p, i) => {
+
+        const tr = document.createElement("tr");
+
+        tr.append(
+          td(p.date),
+          td(fmt(p.amount)),
+          td(p.method),
+          td(p.note || "-")
+        );
+
+
+        const actionCell = document.createElement("td");
+
+        actionCell.innerHTML =
+          '<button type="button" class="link-btn del" data-i="' + i + '">Delete</button>';
+
+        tr.append(actionCell);
+
+        payBody.append(tr);
+
+      });
+
+    }
+
+
+    // =====================================
+    // 8. OPEN / CLOSE POPUPS
+    // =====================================
+
+    $("setBudgetBtn").addEventListener("click", () => {
+
+      if (!current) return;
+
+      $("budgetInput").value = data[current].budget;
+
+      openM("budgetModal");
+
+    });
+
+
+    $("addPaymentBtn").addEventListener("click", () => {
+
+      if (!current) return;
+
+      $("paymentForm").reset();
+
+      $("payDate").value = new Date().toISOString().slice(0, 10);
+
+      openM("paymentModal");
+
+    });
+
+
+    $("addCategoryBtn").addEventListener("click", () => {
+
+      if (!current) return;
+
+      $("categoryForm").reset();
+
+      openM("categoryModal");
+
+    });
+
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+
+      btn.addEventListener("click", () => {
+
+        closeM(btn.dataset.close);
+
+      });
+
+    });
+
+
+    // =====================================
+    // 9. SAVE TOTAL BUDGET
+    // =====================================
+
+    $("budgetForm").addEventListener("submit", e => {
+
+      e.preventDefault();
+
+      data[current].budget = Number($("budgetInput").value);
+
+      saveData();
+
+      closeM("budgetModal");
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 10. RECORD PAYMENT
+    // =====================================
+
+    $("paymentForm").addEventListener("submit", e => {
+
+      e.preventDefault();
+
+      data[current].payments.push({
+
+        date: $("payDate").value,
+
+        amount: Number($("payAmount").value),
+
+        method: $("payMethod").value,
+
+        note: $("payNote").value.trim()
+
+      });
+
+
+      data[current].payments.sort(
+        (a, b) => a.date.localeCompare(b.date)
+      );
+
+      saveData();
+
+      closeM("paymentModal");
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 11. ADD BUDGET CATEGORY
+    // =====================================
+
+    $("categoryForm").addEventListener("submit", e => {
+
+      e.preventDefault();
+
+      data[current].categories.push({
+
+        name: $("catName").value.trim(),
+
+        planned: Number($("catPlanned").value),
+
+        spent: Number($("catSpent").value)
+
+      });
+
+      saveData();
+
+      closeM("categoryModal");
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 12. UPDATE / DELETE CATEGORY
+    // =====================================
+
+    $("categoryBody").addEventListener("click", e => {
+
+      const btn = e.target.closest("button");
+
+      if (!btn || !current) return;
+
+      const i = Number(btn.dataset.i);
+
+      const cat = data[current].categories[i];
+
+
+      if (btn.dataset.act === "del") {
+
+        data[current].categories.splice(i, 1);
+
+      } else if (btn.dataset.act === "spent") {
+
+        const v = prompt(
+          "New spent amount for " + cat.name + " (RM):",
+          cat.spent
+        );
+
+        if (
+          v !== null &&
+          v.trim() !== "" &&
+          !isNaN(Number(v)) &&
+          Number(v) >= 0
+        ) {
+
+          cat.spent = Number(v);
+
+        }
+
+      }
+
+      saveData();
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 13. DELETE PAYMENT
+    // =====================================
+
+    $("paymentBody").addEventListener("click", e => {
+
+      const btn = e.target.closest("button");
+
+      if (!btn || !current) return;
+
+      data[current].payments.splice(Number(btn.dataset.i), 1);
+
+      saveData();
+
+      render();
+
+    });
+
+
+    // =====================================
+    // 14. AUTOMATICALLY DETECT NEW CLIENTS
+    // =====================================
+
+    window.addEventListener("storage", function(event) {
+
+      if (event.key === "clients") {
+
+        syncClients();
+
+      }
+
+    });
+
+
+    // =====================================
+    // 15. START PAGE
+    // =====================================
+
+    syncClients();
+
+  </script>
+
+</body>
+</html>

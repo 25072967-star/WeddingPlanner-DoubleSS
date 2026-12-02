@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Clients - Wedding Planner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Wedding Planner</h2>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="clients.html" class="active">Clients</a>
+        <a href="budget.html">Budget</a>
+        <a href="vendor.html">Venue &amp; Catering</a>
+        <a href="rsvp.html">RSVP</a>
+    </div>
+
+    <div class="main">
+        <h1>Clients</h1>
+
+        <!-- REGISTER NEW COUPLE -->
+        <div class="box">
+            <h2>Register New Couple</h2>
+
+            <form id="clientForm">
+
+                <input type="text" id="couple"
+                    placeholder="Couple Name (e.g. Aisyah & Hafiz)" required>
+
+                <input type="tel" id="phone"
+                    placeholder="Phone Number" required>
+
+                <input type="text" id="theme"
+                    placeholder="Wedding Theme" required>
+
+                <input type="number" id="budget"
+                    placeholder="Estimated Budget (RM)" min="0" required>
+
+                <textarea id="checklist"
+                    placeholder="Checklist (one task per line)&#10;Example:&#10;Book wedding venue&#10;Choose wedding dress&#10;Confirm catering"
+                    rows="5" required></textarea>
+
+                <button type="submit">Register Couple</button>
+
+            </form>
+        </div>
+
+
+        <!-- CLIENT LIST -->
+        <div class="box">
+            <h2>Client List</h2>
+
+            <div id="clientList"></div>
+
+        </div>
+
+
+        <!-- CLIENT DETAILS -->
+        <div class="box" id="clientDetails" style="display:none;">
+
+            <h2>Client Details</h2>
+
+            <div class="client-info">
+
+                <p><strong>Couple Name:</strong>
+                    <span id="detailCouple"></span></p>
+
+                <p><strong>Phone Number:</strong>
+                    <span id="detailPhone"></span></p>
+
+                <p><strong>Wedding Theme:</strong>
+                    <span id="detailTheme"></span></p>
+
+                <p><strong>Estimated Budget:</strong>
+                    RM <span id="detailBudget"></span></p>
+
+            </div>
+
+            <h3>Wedding Checklist</h3>
+
+            <div id="detailChecklist"></div>
+
+            <button type="button" class="back-button"
+                onclick="closeDetails()">Back to Clients</button>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // =================================
+        // CLIENT DATA - LOCAL STORAGE
+        // =================================
+
+let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+// Give existing clients an ID if they don't have one
+clients.forEach(client => {
+    if (!client.id) {
+        client.id = "wed_" + Date.now() + "_" +
+                    Math.random().toString(36).substring(2, 7);
+    }
+});
+
+saveClients();
+
+        // Create default client if no saved data exists
+
+        if (clients === null) {
+
+            clients = [
+                {
+                    couple: "Aisyah & Hafiz",
+                    phone: "012-3456789",
+                    theme: "Garden Wedding",
+                    budget: 30000,
+                    checklist: [
+                        "Book wedding venue",
+                        "Choose wedding dress",
+                        "Confirm catering",
+                        "Send invitations"
+                    ],
+                    completed: []
+                }
+            ];
+
+            saveClients();
+        }
+
+
+        // SAVE CLIENT DATA
+
+        function saveClients() {
+            localStorage.setItem("clients", JSON.stringify(clients));
+        }
+
+
+        // =================================
+        // REGISTER NEW COUPLE
+        // =================================
+
+        document.getElementById("clientForm")
+        .addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            const newClient = {
+                id: "wed_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7),
+
+                couple: document.getElementById("couple").value.trim(),
+
+                phone: document.getElementById("phone").value.trim(),
+
+                theme: document.getElementById("theme").value.trim(),
+
+                budget: Number(document.getElementById("budget").value),
+
+                checklist: document.getElementById("checklist").value
+                    .split("\n")
+                    .map(task => task.trim())
+                    .filter(task => task !== ""),
+
+                completed: []
+
+            };
+
+
+            // Add new client
+
+            clients.push(newClient);
+
+            // Save to localStorage
+
+            saveClients();
+
+            // Update client list
+
+            displayClients();
+
+            // Clear form
+
+            this.reset();
+
+            alert("Couple registered successfully!");
+
+        });
+
+
+        // =================================
+        // DISPLAY CLIENT LIST
+        // =================================
+
+        
+function displayClients() {
+
+    const clientList = document.getElementById("clientList");
+
+    clientList.innerHTML = "";
+
+    clients.forEach((client, index) => {
+
+        const item = document.createElement("div");
+
+        item.className = "client-item";
+
+        const name = document.createElement("strong");
+
+        name.textContent = client.couple;
+
+        const link = document.createElement("span");
+
+        link.textContent = "View Details →";
+
+        item.appendChild(name);
+
+        item.appendChild(link);
+
+        // Open client details
+
+        item.addEventListener("click", function() {
+            showClient(index);
+        });
+
+        // DELETE BUTTON
+
+        const deleteBtn = document.createElement("button");
+
+        deleteBtn.textContent = "Delete";
+
+        deleteBtn.className = "delete-btn";
+
+        deleteBtn.addEventListener("click", function(event) {
+
+            event.stopPropagation();
+
+            const confirmDelete = confirm(
+                "Are you sure you want to delete " + client.couple + "?"
+            );
+
+            if (confirmDelete) {
+
+                clients.splice(index, 1);
+
+                saveClients();
+
+                displayClients();
+
+                closeDetails();
+
+                alert("Client deleted successfully!");
+
+            }
+
+        });
+
+        item.appendChild(deleteBtn);
+
+        clientList.appendChild(item);
+
+    });
+
+}
+
+
+        // =================================
+        // SHOW CLIENT DETAILS
+        // =================================
+
+        function showClient(index) {
+
+            const client = clients[index];
+
+            document.getElementById("detailCouple").textContent =
+                client.couple;
+
+            document.getElementById("detailPhone").textContent =
+                client.phone;
+
+            document.getElementById("detailTheme").textContent =
+                client.theme;
+
+            document.getElementById("detailBudget").textContent =
+                Number(client.budget).toLocaleString("en-MY");
+
+
+            // Display checklist
+
+            const checklist =
+                document.getElementById("detailChecklist");
+
+            checklist.innerHTML = "";
+
+            // Make sure completed array exists
+
+            if (!client.completed) {
+                client.completed = [];
+            }
+
+            client.checklist.forEach(task => {
+
+                const label = document.createElement("label");
+
+                label.className = "checklist-item";
+
+                const checkbox = document.createElement("input");
+
+                checkbox.type = "checkbox";
+
+                checkbox.checked = client.completed.includes(task);
+
+
+                const text = document.createElement("span");
+
+                text.textContent = task;
+
+
+                // Save checklist progress when clicked
+
+                checkbox.addEventListener("change", function() {
+
+                    if (this.checked) {
+
+                        if (!client.completed.includes(task)) {
+                            client.completed.push(task);
+                        }
+
+                    } else {
+
+                        client.completed =
+                            client.completed.filter(t => t !== task);
+
+                    }
+
+                    saveClients();
+
+                });
+
+
+                label.appendChild(checkbox);
+
+                label.appendChild(text);
+
+                checklist.appendChild(label);
+
+            });
+
+
+            // Show details section
+
+            document.getElementById("clientDetails").style.display = "block";
+
+            document.getElementById("clientDetails")
+                .scrollIntoView({ behavior: "smooth" });
+
+        }
+
+
+        // =================================
+        // CLOSE CLIENT DETAILS
+        // =================================
+
+        function closeDetails() {
+
+            document.getElementById("clientDetails").style.display = "none";
+
+        }
+
+
+        // =================================
+        // LOAD SAVED CLIENTS WHEN PAGE OPENS
+        // =================================
+
+        displayClients();
+
+    </script>
+
+</body>
+</html>

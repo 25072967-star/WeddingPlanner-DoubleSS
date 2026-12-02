@@ -1,0 +1,817 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vendors - Wedding Planner</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .vendor-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .vendor-tabs button,
+        .action-btn {
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #f5e8eb;
+            color: #493b40;
+            font-family: inherit;
+        }
+
+        .vendor-tabs button.active,
+        .action-btn.primary {
+            background: #a87584;
+            color: white;
+        }
+
+        .vendor-section {
+            display: none;
+        }
+
+        .vendor-section.active {
+            display: block;
+        }
+
+        .vendor-form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .vendor-form input,
+        .vendor-form select,
+        .vendor-form textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #eadde0;
+            border-radius: 8px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        .vendor-form textarea {
+            grid-column: 1 / -1;
+        }
+
+        .vendor-form button {
+            grid-column: 1 / -1;
+        }
+
+        .vendor-card {
+            background: #fff;
+            border: 1px solid #f0e5e8;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 12px;
+        }
+
+        .vendor-card h3 {
+            margin-top: 0;
+            color: #493b40;
+        }
+
+        .vendor-card p {
+            margin: 7px 0;
+        }
+
+        .vendor-card select,
+        .vendor-card input {
+            padding: 8px;
+            border: 1px solid #eadde0;
+            border-radius: 7px;
+            font-family: inherit;
+        }
+
+        .vendor-card button {
+            margin-top: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #f5e8eb;
+            color: #805565;
+            font-size: 12px;
+        }
+
+        .couple-selector {
+            width: 100%;
+            max-width: 400px;
+            padding: 12px;
+            border: 1px solid #eadde0;
+            border-radius: 8px;
+            margin: 10px 0 20px;
+            font-family: inherit;
+        }
+
+        .summary-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .summary-card {
+            flex: 1;
+            min-width: 140px;
+            background: #f5e8eb;
+            padding: 16px;
+            border-radius: 10px;
+        }
+
+        .summary-card h3 {
+            margin: 5px 0;
+        }
+
+        .empty-message {
+            color: #927e85;
+            padding: 15px 0;
+        }
+
+        @media (max-width: 600px) {
+            .vendor-form {
+                grid-template-columns: 1fr;
+            }
+
+            .vendor-form textarea,
+            .vendor-form button {
+                grid-column: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>Wedding Planner</h2>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="clients.html">Clients</a>
+    <a href="budget.html">Budget</a>
+    <a href="vendor.html" class="active">Vendors</a>
+    <a href="rsvp.html">RSVP</a>
+</div>
+
+<div class="main">
+
+    <h1>Vendor Management</h1>
+
+    <div class="vendor-tabs">
+        <button class="active" onclick="showTab('coupleTab', this)">
+            Couple Vendors
+        </button>
+
+        <button onclick="showTab('directoryTab', this)">
+            Vendor Directory
+        </button>
+    </div>
+
+    <!-- ================================= -->
+    <!-- COUPLE VENDORS TAB -->
+    <!-- ================================= -->
+
+    <div id="coupleTab" class="vendor-section active">
+
+        <div class="box">
+            <h2>Couple Vendor Bookings</h2>
+
+            <label for="coupleSelect">Select Registered Couple</label>
+
+            <select id="coupleSelect" class="couple-selector"
+                onchange="displayCoupleVendors()">
+                <option value="">Select a couple</option>
+            </select>
+
+            <div id="coupleSummary"></div>
+        </div>
+
+        <div class="box" id="assignmentBox" style="display:none;">
+
+            <h2>Assign a Vendor</h2>
+
+            <form id="assignmentForm" class="vendor-form">
+
+                <select id="assignVendor" required>
+                    <option value="">Select Vendor</option>
+                </select>
+
+                <input type="number" id="agreedPrice"
+                    placeholder="Agreed Price (RM)" min="0" required>
+
+                <select id="bookingStatus" required>
+                    <option value="Not Booked">Not Booked</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="Pending Payment">Pending Payment</option>
+                    <option value="Booked">Booked</option>
+                    <option value="Completed">Completed</option>
+                </select>
+
+                <button type="submit" class="action-btn primary">
+                    Assign Vendor
+                </button>
+
+            </form>
+        </div>
+
+        <div class="box">
+            <h2>Assigned Vendors</h2>
+            <div id="assignedVendors">
+                <p class="empty-message">Select a couple to view their vendors.</p>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- ================================= -->
+    <!-- VENDOR DIRECTORY TAB -->
+    <!-- ================================= -->
+
+    <div id="directoryTab" class="vendor-section">
+
+        <div class="box">
+
+            <h2>Add New Vendor</h2>
+
+            <form id="vendorForm" class="vendor-form">
+
+                <input type="text" id="vendorName"
+                    placeholder="Vendor Name" required>
+
+                <select id="vendorCategory" required>
+                    <option value="">Select Category</option>
+                    <option value="Venue">Venue</option>
+                    <option value="Catering">Catering</option>
+                    <option value="Makeup Artist">Makeup Artist</option>
+                    <option value="Photographer">Photographer</option>
+                    <option value="Videographer">Videographer</option>
+                    <option value="Wedding Dress">Wedding Dress</option>
+                    <option value="Wedding Suit">Wedding Suit</option>
+                    <option value="Doorgift">Doorgift</option>
+                    <option value="Decorations">Decorations</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <input type="tel" id="vendorPhone"
+                    placeholder="Contact Number">
+
+                <input type="text" id="vendorLocation"
+                    placeholder="Location">
+
+                <input type="number" id="vendorPrice"
+                    placeholder="Starting Price (RM)" min="0">
+
+                <input type="url" id="vendorLink"
+                    placeholder="Website / Instagram Link">
+
+                <textarea id="vendorNotes"
+                    placeholder="Additional Notes" rows="3"></textarea>
+
+                <button type="submit" class="action-btn primary">
+                    Add Vendor
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="box">
+            <h2>Vendor Directory</h2>
+
+            <input type="text" id="vendorSearch"
+                placeholder="Search vendors..."
+                oninput="displayDirectory()">
+
+            <div id="vendorDirectory"></div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+// =================================
+// LOAD DATA FROM LOCAL STORAGE
+// =================================
+
+// Registered couples from clients.html
+let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+// Master vendor directory
+let vendors = JSON.parse(localStorage.getItem("vendors")) || [];
+
+// Vendor assignments for each couple
+let assignments = JSON.parse(
+    localStorage.getItem("vendorAssignments")
+) || [];
+
+
+// SAVE FUNCTIONS
+
+function saveVendors() {
+    localStorage.setItem("vendors", JSON.stringify(vendors));
+}
+
+function saveAssignments() {
+    localStorage.setItem(
+        "vendorAssignments",
+        JSON.stringify(assignments)
+    );
+}
+
+
+// =================================
+// TAB NAVIGATION
+// =================================
+
+function showTab(tabId, button) {
+
+    document.querySelectorAll(".vendor-section")
+        .forEach(tab => tab.classList.remove("active"));
+
+    document.querySelectorAll(".vendor-tabs button")
+        .forEach(btn => btn.classList.remove("active"));
+
+    document.getElementById(tabId).classList.add("active");
+
+    button.classList.add("active");
+}
+
+
+// =================================
+// LOAD REGISTERED COUPLES
+// =================================
+
+function loadCouples() {
+
+    const select = document.getElementById("coupleSelect");
+
+    select.innerHTML = '<option value="">Select a couple</option>';
+
+    clients.forEach((client, index) => {
+
+        const option = document.createElement("option");
+
+        option.value = index;
+        option.textContent = client.couple;
+
+        select.appendChild(option);
+
+    });
+}
+
+
+// =================================
+// ADD NEW VENDOR
+// =================================
+
+document.getElementById("vendorForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const vendor = {
+
+        id: Date.now().toString(),
+
+        name: document.getElementById("vendorName").value.trim(),
+
+        category: document.getElementById("vendorCategory").value,
+
+        phone: document.getElementById("vendorPhone").value.trim(),
+
+        location: document.getElementById("vendorLocation").value.trim(),
+
+        price: Number(document.getElementById("vendorPrice").value) || 0,
+
+        link: document.getElementById("vendorLink").value.trim(),
+
+        notes: document.getElementById("vendorNotes").value.trim()
+
+    };
+
+    vendors.push(vendor);
+
+    saveVendors();
+
+    this.reset();
+
+    displayDirectory();
+    loadVendorOptions();
+
+    alert("Vendor added successfully!");
+
+});
+
+
+// =================================
+// DISPLAY VENDOR DIRECTORY
+// =================================
+
+function displayDirectory() {
+
+    const container = document.getElementById("vendorDirectory");
+
+    const search = document.getElementById("vendorSearch")
+        .value.toLowerCase();
+
+    container.innerHTML = "";
+
+    const filtered = vendors.filter(vendor =>
+        vendor.name.toLowerCase().includes(search) ||
+        vendor.category.toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) {
+
+        container.innerHTML =
+            '<p class="empty-message">No vendors found.</p>';
+
+        return;
+    }
+
+    filtered.forEach(vendor => {
+
+        const card = document.createElement("div");
+
+        card.className = "vendor-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = vendor.name;
+
+        const category = document.createElement("p");
+        category.textContent = "Category: " + vendor.category;
+
+        const phone = document.createElement("p");
+        phone.textContent = "Contact: " + (vendor.phone || "Not provided");
+
+        const location = document.createElement("p");
+        location.textContent = "Location: " + (vendor.location || "Not provided");
+
+        const price = document.createElement("p");
+        price.textContent = "Starting Price: RM " +
+            Number(vendor.price || 0).toLocaleString("en-MY");
+
+        card.append(heading, category, phone, location, price);
+
+        if (vendor.link) {
+
+            const link = document.createElement("a");
+
+            link.href = vendor.link;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Visit Website / Social Media";
+
+            card.appendChild(link);
+
+        }
+
+        if (vendor.notes) {
+
+            const notes = document.createElement("p");
+            notes.textContent = "Notes: " + vendor.notes;
+
+            card.appendChild(notes);
+
+        }
+
+        const deleteBtn = document.createElement("button");
+
+        deleteBtn.textContent = "Delete Vendor";
+        deleteBtn.className = "action-btn";
+
+        deleteBtn.addEventListener("click", function() {
+
+            const isAssigned = assignments.some(
+                assignment => assignment.vendorId === vendor.id
+            );
+
+            if (isAssigned) {
+                alert("This vendor is assigned to a couple. Remove the assignment first.");
+                return;
+            }
+
+            if (confirm("Delete " + vendor.name + "?")) {
+
+                vendors = vendors.filter(v => v.id !== vendor.id);
+
+                saveVendors();
+                displayDirectory();
+                loadVendorOptions();
+
+            }
+
+        });
+
+        card.appendChild(deleteBtn);
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+// =================================
+// LOAD VENDOR OPTIONS
+// =================================
+
+function loadVendorOptions() {
+
+    const select = document.getElementById("assignVendor");
+
+    select.innerHTML = '<option value="">Select Vendor</option>';
+
+    vendors.forEach(vendor => {
+
+        const option = document.createElement("option");
+
+        option.value = vendor.id;
+        option.textContent = vendor.name + " (" + vendor.category + ")";
+
+        select.appendChild(option);
+
+    });
+
+}
+
+
+// =================================
+// DISPLAY SELECTED COUPLE'S VENDORS
+// =================================
+
+function displayCoupleVendors() {
+
+    const selectedIndex =
+        document.getElementById("coupleSelect").value;
+
+    const assignmentBox =
+        document.getElementById("assignmentBox");
+
+    const container =
+        document.getElementById("assignedVendors");
+
+    const summary =
+        document.getElementById("coupleSummary");
+
+    if (selectedIndex === "") {
+
+        assignmentBox.style.display = "none";
+
+        container.innerHTML =
+            '<p class="empty-message">Select a couple to view their vendors.</p>';
+
+        summary.innerHTML = "";
+
+        return;
+    }
+
+    assignmentBox.style.display = "block";
+
+    const client = clients[Number(selectedIndex)];
+
+    const coupleAssignments = assignments.filter(
+        assignment => assignment.couple === client.couple
+    );
+
+    const total = coupleAssignments.reduce(
+        (sum, assignment) => sum + Number(assignment.price || 0), 0
+    );
+
+    const booked = coupleAssignments.filter(
+        assignment => assignment.status === "Booked" ||
+                      assignment.status === "Completed"
+    ).length;
+
+    summary.innerHTML = `
+        <div class="summary-row">
+            <div class="summary-card">
+                <small>Total Vendors</small>
+                <h3>${coupleAssignments.length}</h3>
+            </div>
+
+            <div class="summary-card">
+                <small>Booked / Completed</small>
+                <h3>${booked}</h3>
+            </div>
+
+            <div class="summary-card">
+                <small>Total Vendor Cost</small>
+                <h3>RM ${total.toLocaleString("en-MY")}</h3>
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = "";
+
+    if (coupleAssignments.length === 0) {
+
+        container.innerHTML =
+            '<p class="empty-message">No vendors assigned to this couple yet.</p>';
+
+        return;
+    }
+
+    coupleAssignments.forEach(assignment => {
+
+        const vendor = vendors.find(
+            v => v.id === assignment.vendorId
+        );
+
+        if (!vendor) return;
+
+        const card = document.createElement("div");
+
+        card.className = "vendor-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = vendor.name;
+
+        const category = document.createElement("p");
+        category.textContent = "Category: " + vendor.category;
+
+        const contact = document.createElement("p");
+        contact.textContent = "Contact: " + (vendor.phone || "Not provided");
+
+        const priceLabel = document.createElement("label");
+        priceLabel.textContent = "Agreed Price (RM): ";
+
+        const priceInput = document.createElement("input");
+        priceInput.type = "number";
+        priceInput.min = "0";
+        priceInput.value = assignment.price;
+
+        priceInput.addEventListener("change", function() {
+
+            assignment.price = Number(this.value) || 0;
+
+            saveAssignments();
+            displayCoupleVendors();
+
+        });
+
+        priceLabel.appendChild(priceInput);
+
+        const statusLabel = document.createElement("label");
+        statusLabel.textContent = "Booking Status: ";
+
+        const statusSelect = document.createElement("select");
+
+        const statuses = [
+            "Not Booked",
+            "Contacted",
+            "Pending Payment",
+            "Booked",
+            "Completed"
+        ];
+
+        statuses.forEach(status => {
+
+            const option = document.createElement("option");
+
+            option.value = status;
+            option.textContent = status;
+
+            statusSelect.appendChild(option);
+
+        });
+
+        statusSelect.value = assignment.status;
+
+        statusSelect.addEventListener("change", function() {
+
+            assignment.status = this.value;
+
+            saveAssignments();
+            displayCoupleVendors();
+
+        });
+
+        statusLabel.appendChild(statusSelect);
+
+        const removeBtn = document.createElement("button");
+
+        removeBtn.textContent = "Remove Assignment";
+        removeBtn.className = "action-btn";
+
+        removeBtn.addEventListener("click", function() {
+
+            if (confirm("Remove this vendor from " + client.couple + "?")) {
+
+                assignments = assignments.filter(
+                    a => a.id !== assignment.id
+                );
+
+                saveAssignments();
+                displayCoupleVendors();
+
+            }
+
+        });
+
+        card.append(
+            heading,
+            category,
+            contact,
+            priceLabel,
+            document.createElement("br"),
+            statusLabel,
+            document.createElement("br"),
+            removeBtn
+        );
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+// =================================
+// ASSIGN VENDOR TO COUPLE
+// =================================
+
+document.getElementById("assignmentForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const selectedIndex =
+        document.getElementById("coupleSelect").value;
+
+    if (selectedIndex === "") {
+        alert("Please select a couple first.");
+        return;
+    }
+
+    const client = clients[Number(selectedIndex)];
+
+    const vendorId =
+        document.getElementById("assignVendor").value;
+
+    if (!vendorId) {
+        alert("Please select a vendor.");
+        return;
+    }
+
+    const alreadyAssigned = assignments.some(
+        assignment =>
+            assignment.couple === client.couple &&
+            assignment.vendorId === vendorId
+    );
+
+    if (alreadyAssigned) {
+        alert("This vendor is already assigned to this couple.");
+        return;
+    }
+
+    const newAssignment = {
+
+        id: Date.now().toString(),
+
+        couple: client.couple,
+
+        vendorId: vendorId,
+
+        price: Number(document.getElementById("agreedPrice").value),
+
+        status: document.getElementById("bookingStatus").value
+
+    };
+
+    assignments.push(newAssignment);
+
+    saveAssignments();
+
+    this.reset();
+
+    displayCoupleVendors();
+
+    alert("Vendor assigned successfully!");
+
+});
+
+
+// =================================
+// INITIALISE PAGE
+// =================================
+
+loadCouples();
+loadVendorOptions();
+displayDirectory();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Wedding Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>Wedding Planner</h2>
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="clients.html">Clients</a>
+    <a href="budget.html">Budget</a>
+    <a href="vendor.html">Venue &amp; Catering</a>
+    <a href="rsvp.html">RSVP</a>
+  </div>
+
+  <div class="main">
+    <h1>Dashboard</h1>
+
+    <!-- DASHBOARD CARDS -->
+
+    <div class="cards">
+
+      <div class="card">
+        <p>Total Clients</p>
+        <h3 id="totalClients">0</h3>
+      </div>
+
+      <div class="card">
+        <p>Confirmed Weddings</p>
+        <h3 id="confirmedWeddings">0</h3>
+      </div>
+
+      <div class="card">
+        <p>Meetings This Week</p>
+        <h3>3</h3>
+      </div>
+
+      <div class="card">
+        <p>Total Estimated Budget</p>
+        <h3 id="totalBudget">RM 0</h3>
+      </div>
+
+    </div>
+
+
+    <!-- REGISTERED CLIENTS -->
+
+    <div class="box">
+
+      <h2>Registered Clients</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Couple</th>
+            <th>Phone</th>
+            <th>Wedding Theme</th>
+            <th>Estimated Budget</th>
+          </tr>
+        </thead>
+
+        <tbody id="dashboardClientList">
+        </tbody>
+
+      </table>
+
+      <br>
+
+      <a href="clients.html" class="btn">View all clients</a>
+
+    </div>
+
+  </div>
+
+
+  <script>
+
+    // GET CLIENT DATA FROM LOCAL STORAGE
+
+    let clients = JSON.parse(localStorage.getItem("clients")) || [];
+
+
+    // TOTAL CLIENTS
+
+    document.getElementById("totalClients").textContent =
+      clients.length;
+
+
+    // CONFIRMED WEDDINGS
+    // This counts all registered couples for now,
+    // because the current registration form has no wedding status field.
+
+    document.getElementById("confirmedWeddings").textContent =
+      clients.length;
+
+
+    // TOTAL ESTIMATED BUDGET
+
+    let totalBudget = clients.reduce(function(total, client) {
+
+      return total + Number(client.budget || 0);
+
+    }, 0);
+
+    document.getElementById("totalBudget").textContent =
+      "RM " + totalBudget.toLocaleString("en-MY");
+
+
+    // DISPLAY REGISTERED CLIENTS
+
+    const clientList = document.getElementById("dashboardClientList");
+
+    if (clients.length === 0) {
+
+      const row = clientList.insertRow();
+
+      const cell = row.insertCell();
+
+      cell.colSpan = 4;
+
+      cell.textContent = "No clients registered yet.";
+
+    } else {
+
+      clients.forEach(function(client) {
+
+        const row = clientList.insertRow();
+
+        row.insertCell(0).textContent = client.couple;
+
+        row.insertCell(1).textContent = client.phone;
+
+        row.insertCell(2).textContent = client.theme;
+
+        row.insertCell(3).textContent =
+          "RM " + Number(client.budget).toLocaleString("en-MY");
+
+      });
+
+    }
+
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,644 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSVP | EverAfter</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="adminPage">
+    <aside class="sidebar">
+        <h2>EverAfter.</h2>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="clients.html">Clients</a>
+        <a href="budget.html">Budget</a>
+        <a href="vendor.html">Vendor &amp; Catering</a>
+        <a href="rsvp.html" class="active">RSVP</a>
+    </aside>
+
+    <main class="main">
+        <div class="rsvp-page-header">
+            <div>
+                <h1>Guest RSVP</h1>
+                <p>Manage your wedding guest confirmations.</p>
+                <p id="rsvpConnectionStatus" style="font-size:12px;color:#777;">
+                    Connecting to Google Sheets...
+                </p>
+            </div>
+            <span id="rsvpToday"></span>
+        </div>
+
+        <section class="box rsvp-couple-box">
+            <label for="clientSelect">SELECT WEDDING COUPLE</label>
+            <select id="clientSelect">
+                <option value="">Loading couples...</option>
+            </select>
+        </section>
+
+        <section class="cards rsvp-cards">
+            <div class="card">
+                <p>Total Invited</p>
+                <h3 id="totalGuests">0</h3>
+                <span>Guest entries</span>
+            </div>
+            <div class="card">
+                <p>Attending</p>
+                <h3 id="attendingGuests">0</h3>
+                <span class="rsvp-green-text">Confirmed guests</span>
+            </div>
+            <div class="card">
+                <p>Not Attending</p>
+                <h3 id="declinedGuests">0</h3>
+                <span class="rsvp-red-text">Declined invitations</span>
+            </div>
+            <div class="card">
+                <p>Pending</p>
+                <h3 id="pendingGuests">0</h3>
+                <span class="rsvp-orange-text">Awaiting response</span>
+            </div>
+        </section>
+
+        <section class="box rsvp-content-box">
+            <div class="rsvp-section-heading">
+                <div>
+                    <h2>Guest List</h2>
+                    <p>Keep track of your wedding invitations and responses.</p>
+                </div>
+                <button class="btn" type="button" onclick="showGuestForm()">
+                    + Add Guest
+                </button>
+            </div>
+
+            <div id="guestFormContainer" class="rsvp-form-container" style="display:none;">
+                <h3 id="guestFormTitle">Add New Guest</h3>
+
+                <form id="guestForm" class="rsvp-form">
+                    <div>
+                        <label for="guestName">Guest Name</label>
+                        <input type="text" id="guestName" placeholder="Enter guest name" required>
+                    </div>
+
+                    <div>
+                        <label for="guestPhone">Phone Number</label>
+                        <input type="tel" id="guestPhone" placeholder="Enter phone number">
+                    </div>
+
+                    <div>
+                        <label for="guestCount">Number of Attendees</label>
+                        <select id="guestCount">
+                            <option value="1">1 person</option>
+                            <option value="2">2 people</option>
+                            <option value="3">3 people</option>
+                            <option value="4">4 people</option>
+                            <option value="5">5 people</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="guestGroup">Invitation Group</label>
+                        <select id="guestGroup">
+                            <option value="Bride">Bride's Side</option>
+                            <option value="Groom">Groom's Side</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="rsvp-form-full">
+                        <label for="guestStatus">Attendance Status</label>
+                        <select id="guestStatus">
+                            <option value="Pending">Pending</option>
+                            <option value="Attending">Attending</option>
+                            <option value="Not Attending">Not Attending</option>
+                        </select>
+                    </div>
+
+                    <div class="rsvp-form-buttons">
+                        <button type="button" class="btn-cancel" onclick="hideGuestForm()">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn">Save Guest</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="rsvp-filters">
+                <input type="text" id="searchGuest" placeholder="Search guest name...">
+                <select id="statusFilter">
+                    <option value="All">All Status</option>
+                    <option value="Attending">Attending</option>
+                    <option value="Not Attending">Not Attending</option>
+                    <option value="Pending">Pending</option>
+                </select>
+            </div>
+
+            <div class="rsvp-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Guest Name</th>
+                            <th>Phone</th>
+                            <th>Group</th>
+                            <th>People</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="guestTable"></tbody>
+                </table>
+                <p id="emptyMessage" class="rsvp-empty">No guests added yet.</p>
+            </div>
+        </section>
+
+        <section class="box rsvp-content-box">
+            <div class="rsvp-section-heading">
+                <div>
+                    <h2>RSVP Invitation Link</h2>
+                    <p>Share your wedding invitation with your guests.</p>
+                </div>
+            </div>
+
+            <div class="rsvp-share-layout">
+                <div class="rsvp-share-info">
+                    <h3>Share Your RSVP Form</h3>
+                    <p>
+                        Guests can scan the QR code or open the link
+                        to confirm whether they will be attending.
+                    </p>
+
+                    <div class="rsvp-link-box">
+                        <span id="rsvpLink">Select a couple first.</span>
+                        <button class="btn" type="button" onclick="copyRsvpLink()">
+                            Copy Link
+                        </button>
+                    </div>
+
+                    <p class="rsvp-note">
+                        Each couple has their own RSVP invitation link.
+                    </p>
+                </div>
+
+                <div class="rsvp-qr-card">
+                    <div id="qrcode"></div>
+                    <p>SCAN TO RSVP</p>
+                    <button class="btn" type="button" onclick="downloadQR()">
+                        Download QR Code
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjWrAM1r-Yibn42ZU4JpxEK7pUkXSTTjEZ4K1h03wsFsa48eoYJy7JiBT18w7-TLQQ/exec";
+let clients = [];
+let localRsvpData = {};
+let remoteRsvpData = {};
+let currentCouple = "";
+let editingGuestId = null;
+let isRefreshing = false;
+
+try {
+    clients = JSON.parse(localStorage.getItem("clients")) || [];
+    localRsvpData = JSON.parse(localStorage.getItem("rsvpData")) || {};
+} catch (error) {
+    clients = [];
+    localRsvpData = {};
+}
+
+function getCoupleName(client) {
+    return client.couple || client.name || client.clientName || "Unnamed Couple";
+}
+
+function getGuests() {
+    return [
+        ...(localRsvpData[currentCouple] || []),
+        ...(remoteRsvpData[currentCouple] || [])
+    ];
+}
+
+function saveLocalData() {
+    localStorage.setItem("rsvpData", JSON.stringify(localRsvpData));
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// Load wedding couples from the Clients page
+function loadCouples() {
+    const select = document.getElementById("clientSelect");
+    select.innerHTML = "";
+
+    if (!clients.length) {
+        select.innerHTML =
+            '<option value="">No registered couples found</option>';
+        currentCouple = "";
+        updateDashboard();
+        return;
+    }
+
+    clients.forEach(client => {
+        const name = getCoupleName(client);
+        const option = document.createElement("option");
+
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+
+        if (!localRsvpData[name]) {
+            localRsvpData[name] = [];
+        }
+    });
+
+    currentCouple = select.value;
+    saveLocalData();
+    updateDashboard();
+}
+
+document.getElementById("clientSelect").addEventListener("change", function() {
+    currentCouple = this.value;
+    hideGuestForm();
+    updateDashboard();
+});
+
+function updateDashboard() {
+    const guests = getGuests();
+
+    // Total RSVP submissions
+    document.getElementById("totalGuests").textContent =
+        guests.length;
+
+    // Actual number of people attending
+    const attendingCount = guests
+        .filter(g => g.status === "Attending")
+        .reduce((total, guest) => {
+            return total + (Number(guest.count) || 0);
+        }, 0);
+
+    document.getElementById("attendingGuests").textContent =
+        attendingCount;
+
+    // Number of declined RSVP submissions
+    document.getElementById("declinedGuests").textContent =
+        guests.filter(g => g.status === "Not Attending").length;
+
+    // Number of pending RSVP submissions
+    document.getElementById("pendingGuests").textContent =
+        guests.filter(g => g.status === "Pending").length;
+
+    displayGuests();
+    generateRsvpLink();
+}
+
+function displayGuests() {
+    const table = document.getElementById("guestTable");
+    const search = document.getElementById("searchGuest").value.toLowerCase();
+    const filter = document.getElementById("statusFilter").value;
+
+    table.innerHTML = "";
+
+    const filtered = getGuests().filter(guest => {
+        const matchesName =
+            String(guest.name || "").toLowerCase().includes(search);
+
+        const matchesStatus =
+            filter === "All" || guest.status === filter;
+
+        return matchesName && matchesStatus;
+    });
+
+    document.getElementById("emptyMessage").style.display =
+        filtered.length ? "none" : "block";
+
+    filtered.forEach(guest => {
+        let badgeClass = "orange";
+
+        if (guest.status === "Attending") badgeClass = "green";
+        if (guest.status === "Not Attending") {
+            badgeClass = "rsvp-declined-badge";
+        }
+
+        const actions = guest.source === "Google Sheets"
+            ? "<span>Online RSVP</span>"
+            : `<button class="link-btn" onclick="editGuest('${guest.id}')">Edit</button>
+               <button class="link-btn del" onclick="deleteGuest('${guest.id}')">Delete</button>`;
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${escapeHTML(guest.name)}</td>
+            <td>${escapeHTML(guest.phone || "-")}</td>
+            <td>${escapeHTML(guest.group || "Other")}</td>
+            <td>${escapeHTML(guest.count || 1)}</td>
+            <td>
+                <span class="badge ${badgeClass}">
+                    ${escapeHTML(guest.status)}
+                </span>
+            </td>
+            <td>${actions}</td>
+        `;
+
+        table.appendChild(row);
+    });
+}
+
+document.getElementById("searchGuest")
+    .addEventListener("input", displayGuests);
+
+document.getElementById("statusFilter")
+    .addEventListener("change", displayGuests);
+
+function showGuestForm() {
+    if (!currentCouple) {
+        alert("Please register a couple first.");
+        return;
+    }
+
+    editingGuestId = null;
+    document.getElementById("guestForm").reset();
+    document.getElementById("guestFormTitle").textContent = "Add New Guest";
+    document.getElementById("guestFormContainer").style.display = "block";
+}
+
+function hideGuestForm() {
+    document.getElementById("guestFormContainer").style.display = "none";
+    editingGuestId = null;
+}
+
+document.getElementById("guestForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    if (!currentCouple) return;
+
+    const guest = {
+        id: editingGuestId || String(Date.now()),
+        name: document.getElementById("guestName").value.trim(),
+        phone: document.getElementById("guestPhone").value.trim(),
+        count: Number(document.getElementById("guestCount").value),
+        group: document.getElementById("guestGroup").value,
+        status: document.getElementById("guestStatus").value
+    };
+
+    if (!guest.name) {
+        alert("Please enter the guest name.");
+        return;
+    }
+
+    if (!localRsvpData[currentCouple]) {
+        localRsvpData[currentCouple] = [];
+    }
+
+    const guests = localRsvpData[currentCouple];
+
+    if (editingGuestId) {
+        const index = guests.findIndex(g => g.id === editingGuestId);
+        if (index !== -1) guests[index] = guest;
+    } else {
+        guests.push(guest);
+    }
+
+    saveLocalData();
+    hideGuestForm();
+    updateDashboard();
+
+    alert("Guest saved in this browser.");
+});
+
+function editGuest(id) {
+    const guest = (localRsvpData[currentCouple] || [])
+        .find(g => g.id === id);
+
+    if (!guest) return;
+
+    editingGuestId = id;
+
+    document.getElementById("guestFormTitle").textContent = "Edit Guest";
+    document.getElementById("guestName").value = guest.name;
+    document.getElementById("guestPhone").value = guest.phone || "";
+    document.getElementById("guestCount").value = guest.count || 1;
+    document.getElementById("guestGroup").value = guest.group || "Other";
+    document.getElementById("guestStatus").value = guest.status;
+
+    document.getElementById("guestFormContainer").style.display = "block";
+
+    document.getElementById("guestFormContainer").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+function deleteGuest(id) {
+    if (!confirm("Are you sure you want to delete this guest?")) return;
+
+    localRsvpData[currentCouple] =
+        (localRsvpData[currentCouple] || [])
+        .filter(g => g.id !== id);
+
+    saveLocalData();
+    updateDashboard();
+}
+
+// Read Google Sheets using JSONP
+function fetchSheetGuests() {
+    return new Promise((resolve, reject) => {
+        const callbackName = "rsvpCallback_" +
+            Date.now() + "_" +
+            Math.random().toString(36).slice(2);
+
+        const script = document.createElement("script");
+
+        const timeout = setTimeout(() => {
+            cleanup();
+            reject(new Error("Google Sheets request timed out."));
+        }, 20000);
+
+        function cleanup() {
+            clearTimeout(timeout);
+            delete window[callbackName];
+            script.remove();
+        }
+
+        window[callbackName] = function(data) {
+            cleanup();
+
+            if (data && Array.isArray(data.guests)) {
+                resolve(data.guests);
+            } else {
+                reject(new Error("Invalid response from Google Sheets."));
+            }
+        };
+
+        script.onerror = function() {
+            cleanup();
+            reject(new Error("Could not load Google Sheets data."));
+        };
+
+        script.src = SCRIPT_URL +
+            "?callback=" + encodeURIComponent(callbackName) +
+            "&_=" + Date.now();
+
+        document.body.appendChild(script);
+    });
+}
+
+async function refreshGuestList() {
+    if (isRefreshing) return;
+
+    isRefreshing = true;
+
+    const status = document.getElementById("rsvpConnectionStatus");
+
+    try {
+        const rows = await fetchSheetGuests();
+
+        remoteRsvpData = {};
+
+        rows.forEach((guest, index) => {
+            const couple = String(guest.couple || "");
+
+            if (!remoteRsvpData[couple]) {
+                remoteRsvpData[couple] = [];
+            }
+
+           remoteRsvpData[couple].push({
+            id: "sheet-" + index,
+            name: String(guest.name || ""),
+            phone: String(guest.phone || ""),
+            group: "Guest",
+
+            // Read the actual number of attendees from Google Sheets
+            count: Number(guest.guests) || 1,
+
+            status: String(guest.attending).trim() === "Yes"
+                ? "Attending"
+                : String(guest.attending).trim() === "No"
+                    ? "Not Attending"
+                    : "Pending",
+
+            source: "Google Sheets"
+        });
+
+
+        });
+
+        updateDashboard();
+
+        status.textContent =
+            "Connected · Last updated " +
+            new Date().toLocaleTimeString();
+
+    } catch (error) {
+        console.error("Google Sheets refresh error:", error);
+
+        status.textContent =
+            "Could not refresh Google Sheets. Retrying...";
+    } finally {
+        isRefreshing = false;
+    }
+}
+
+// Create a public Apps Script form link for the selected couple
+function generateRsvpLink() {
+    const linkElement = document.getElementById("rsvpLink");
+    const qr = document.getElementById("qrcode");
+
+    if (!currentCouple) {
+        linkElement.textContent = "Register a couple first.";
+        qr.innerHTML = "";
+        return;
+    }
+
+    const link = SCRIPT_URL +
+        "?form=1&couple=" + encodeURIComponent(currentCouple);
+
+    linkElement.textContent = link;
+    generateQR(link);
+}
+
+function generateQR(link) {
+    const container = document.getElementById("qrcode");
+    container.innerHTML = "";
+
+    if (typeof QRCode === "undefined") {
+        container.textContent = "QR code library unavailable.";
+        return;
+    }
+
+    new QRCode(container, {
+        text: link,
+        width: 160,
+        height: 160,
+        colorDark: "#493b40",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+    });
+}
+
+function copyRsvpLink() {
+    if (!currentCouple) {
+        alert("Please select a couple first.");
+        return;
+    }
+
+    const link = document.getElementById("rsvpLink").textContent;
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(link)
+            .then(() => alert("RSVP link copied!"))
+            .catch(() => prompt("Copy this RSVP link:", link));
+    } else {
+        prompt("Copy this RSVP link:", link);
+    }
+}
+
+function downloadQR() {
+    const container = document.getElementById("qrcode");
+    const canvas = container.querySelector("canvas");
+    const image = container.querySelector("img");
+
+    const imageURL = canvas
+        ? canvas.toDataURL("image/png")
+        : image ? image.src : "";
+
+    if (!imageURL) {
+        alert("QR code is not available.");
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = imageURL;
+    link.download = "Wedding-RSVP-QR.png";
+    link.click();
+}
+
+// Display today's date
+document.getElementById("rsvpToday").textContent =
+    new Date().toLocaleDateString("en-MY", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+
+// Start dashboard
+document.getElementById("guestPage")?.remove();
+
+loadCouples();
+refreshGuestList();
+
+// Refresh the online guest list every 10 seconds
+setInterval(refreshGuestList, 10000);
+</script>
+
+</body>
+</html>
