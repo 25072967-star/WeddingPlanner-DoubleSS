@@ -1,4 +1,4 @@
-# WeddingPlanner-DoubleSS
+# WeddingPlanner - DoubleSS
 This project is to ease the job of wedding planners. Our project was inspired by a friend of ours who struggle to manage multiple weddings at once.
 
 ## Features
